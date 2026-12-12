@@ -1,0 +1,444 @@
+{
+  "source_sha256": "6cf265866dad54b76392fb1c595babb47cb7d49f621766cab7b72d50cff17400",
+  "manifest": {
+    "source": "alibaba2018",
+    "raw_sha256": "7c4b32361bd1ec2083647a8f52a6854a03bc125ca5c202652316c499fbf978c6",
+    "processed_sha256": "ace956bbf751e75660a75416ca3184e231e8807699f7146e7a04e9c488d7e832",
+    "records": 18000,
+    "jobs": 5672,
+    "min_submit_us": 608792000000,
+    "first_submit_us": 608796000000,
+    "last_submit_us": 616731000000,
+    "raw_audit": {
+      "task_rows": 14295731,
+      "jobs_excluded_dag_or_unsupported_task_name": 3370756,
+      "jobs_excluded_before_minimum_submit": 453568,
+      "jobs_excluded_unfinished_or_failed_status": 68913,
+      "jobs_excluded_multiple_instances": 222226,
+      "jobs_excluded_invalid_time_or_requests": 68,
+      "excluded_jobs": 4115531,
+      "eligible_jobs": 85483,
+      "eligible_tasks": 222474
+    },
+    "reference_split_hashes": {
+      "train": "b604da24b4a2e6cb3123311dc24aaeb40c6740abdab2aebc08f24912f2633022",
+      "validation": "8c287b55b62ed4e0e4cffb876ac52368d0a7c463a3a6e53597526ff4259a0f16",
+      "test": "f7a16cd98eb389e7d420493595caa2ee2cfb16de4da128d3db6a795fc2a47cab"
+    },
+    "rule": "Take chronological whole independent jobs after a one-hour gap from the original dataset. Exclude all original job IDs. Retain at least 18000 tasks and evaluate the first eight windows."
+  },
+  "window_hashes": [
+    "9d7a2b10d0a4aa7f4e8794bde11293836ae5c8bf4d1eb6bcb91bcc7d1f7ab181",
+    "fdc1d1072ea8670eee66b6658cab8da5bb926fb29b9d466e1456edb034f94026",
+    "748c1a28061f3c499841ee766e68e195263a5d73db15402b5eff994580e4ce52",
+    "9aaa96aec9e4d938ef6de14359e7be0728a8de7054a4dbc508e07eac62668fec",
+    "743f07a44501f6e393a46ca5901c6bfcc5abc1dedf4a901aa2f603224511d1bd",
+    "b69d25034a4900cdcc7946158252423db163be43844d1f5f8c78d28ebd839828",
+    "a98e84c5fcee00966a4e9c496763deea3636885747d9c522d878da394c259813",
+    "d98e3b12f1ad1491bdcb9dda8da3374bf296f24f65d61a608b63bf89068e56eb"
+  ],
+  "arms": {
+    "standard": {
+      "run_id": "20261212T171135_3c5833861a",
+      "expression": "-(maximum(u, v) + minimum(u, v) * 0.5 + abs(a - b) / (a + b + 1e-9))",
+      "selected_id": 1,
+      "accepted_delta_pp": -0.4373287389231151,
+      "wait_delta_seconds": -0.016005672963203654,
+      "accepted_tasks": 13330,
+      "paper_accepted_tasks": 13400,
+      "per_window": [
+        {
+          "jobs": 1999,
+          "accepted": 1999,
+          "paper_accepted": 1999,
+          "mean_wait": 0.2573791895947974,
+          "paper_mean_wait": 0.24393896948474242
+        },
+        {
+          "jobs": 1961,
+          "accepted": 1961,
+          "paper_accepted": 1961,
+          "mean_wait": 0.2711325854156043,
+          "paper_mean_wait": 0.27052881183069866
+        },
+        {
+          "jobs": 1999,
+          "accepted": 729,
+          "paper_accepted": 732,
+          "mean_wait": 9.970113854595336,
+          "paper_mean_wait": 10.049342896174862
+        },
+        {
+          "jobs": 1998,
+          "accepted": 1603,
+          "paper_accepted": 1603,
+          "mean_wait": 3.265422956955708,
+          "paper_mean_wait": 3.25408109794136
+        },
+        {
+          "jobs": 1998,
+          "accepted": 1935,
+          "paper_accepted": 1934,
+          "mean_wait": 4.941067700258398,
+          "paper_mean_wait": 4.950486039296795
+        },
+        {
+          "jobs": 1939,
+          "accepted": 1472,
+          "paper_accepted": 1470,
+          "mean_wait": 3.8694789402173915,
+          "paper_mean_wait": 4.115161904761905
+        },
+        {
+          "jobs": 1999,
+          "accepted": 1632,
+          "paper_accepted": 1702,
+          "mean_wait": 9.365204044117647,
+          "paper_mean_wait": 9.184304935370152
+        },
+        {
+          "jobs": 1999,
+          "accepted": 1999,
+          "paper_accepted": 1999,
+          "mean_wait": 0.0,
+          "paper_mean_wait": 0.0
+        }
+      ],
+      "audits": {
+        "selected": [
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.000000000000005,
+              0.9323999999999937
+            ],
+            "jobs_accounted": 1999
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000056,
+              0.4107999999999981
+            ],
+            "jobs_accounted": 1961
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000004,
+              0.41700000000000037
+            ],
+            "jobs_accounted": 1999
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000013,
+              0.7018000000000022
+            ],
+            "jobs_accounted": 1998
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.000000000000001,
+              0.3908000000000016
+            ],
+            "jobs_accounted": 1998
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.000000000000002,
+              0.4726000000000002
+            ],
+            "jobs_accounted": 1939
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000029,
+              1.0000000000000007
+            ],
+            "jobs_accounted": 1999
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              0.9145833333333406,
+              0.36720000000000264
+            ],
+            "jobs_accounted": 1999
+          }
+        ],
+        "paper": [
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000033,
+              0.7798999999999957
+            ],
+            "jobs_accounted": 1999
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000049,
+              0.3950999999999981
+            ],
+            "jobs_accounted": 1961
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000009,
+              0.41760000000000025
+            ],
+            "jobs_accounted": 1999
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000013,
+              0.6854000000000026
+            ],
+            "jobs_accounted": 1998
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000013,
+              0.38730000000000026
+            ],
+            "jobs_accounted": 1998
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.000000000000002,
+              0.47459999999999986
+            ],
+            "jobs_accounted": 1939
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              0.6562499999999999,
+              0.9999999999999971
+            ],
+            "jobs_accounted": 1999
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              0.9041666666666708,
+              0.2659999999999997
+            ],
+            "jobs_accounted": 1999
+          }
+        ]
+      }
+    },
+    "expiry": {
+      "run_id": "20261212T171238_0a85f9c399",
+      "expression": "-(maximum(u, v) + abs(u - v) + maximum(u/v, v/u)/(a + b + 1) + 1/(a + b + 1))",
+      "selected_id": 5,
+      "accepted_delta_pp": -0.012306498333791716,
+      "wait_delta_seconds": -0.04374254797938448,
+      "accepted_tasks": 13398,
+      "paper_accepted_tasks": 13400,
+      "per_window": [
+        {
+          "jobs": 1999,
+          "accepted": 1999,
+          "paper_accepted": 1999,
+          "mean_wait": 0.24419159579789895,
+          "paper_mean_wait": 0.24393896948474242
+        },
+        {
+          "jobs": 1961,
+          "accepted": 1961,
+          "paper_accepted": 1961,
+          "mean_wait": 0.27070678225395206,
+          "paper_mean_wait": 0.27052881183069866
+        },
+        {
+          "jobs": 1999,
+          "accepted": 728,
+          "paper_accepted": 732,
+          "mean_wait": 9.937782967032968,
+          "paper_mean_wait": 10.049342896174862
+        },
+        {
+          "jobs": 1998,
+          "accepted": 1604,
+          "paper_accepted": 1603,
+          "mean_wait": 3.2963054862842895,
+          "paper_mean_wait": 3.25408109794136
+        },
+        {
+          "jobs": 1998,
+          "accepted": 1935,
+          "paper_accepted": 1934,
+          "mean_wait": 4.990013436692507,
+          "paper_mean_wait": 4.950486039296795
+        },
+        {
+          "jobs": 1939,
+          "accepted": 1471,
+          "paper_accepted": 1470,
+          "mean_wait": 3.8143378653976883,
+          "paper_mean_wait": 4.115161904761905
+        },
+        {
+          "jobs": 1999,
+          "accepted": 1701,
+          "paper_accepted": 1702,
+          "mean_wait": 9.164566137566137,
+          "paper_mean_wait": 9.184304935370152
+        },
+        {
+          "jobs": 1999,
+          "accepted": 1999,
+          "paper_accepted": 1999,
+          "mean_wait": 0.0,
+          "paper_mean_wait": 0.0
+        }
+      ],
+      "audits": {
+        "selected": [
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000029,
+              0.7568999999999951
+            ],
+            "jobs_accounted": 1999
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000049,
+              0.4055999999999983
+            ],
+            "jobs_accounted": 1961
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000007,
+              0.4199000000000002
+            ],
+            "jobs_accounted": 1999
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000007,
+              0.7042000000000028
+            ],
+            "jobs_accounted": 1998
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.000000000000001,
+              0.39060000000000006
+            ],
+            "jobs_accounted": 1998
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000022,
+              0.4838999999999999
+            ],
+            "jobs_accounted": 1939
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              0.6651041666666669,
+              0.999999999999997
+            ],
+            "jobs_accounted": 1999
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              0.9041666666666711,
+              0.25819999999999965
+            ],
+            "jobs_accounted": 1999
+          }
+        ],
+        "paper": [
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000033,
+              0.7798999999999957
+            ],
+            "jobs_accounted": 1999
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000049,
+              0.3950999999999981
+            ],
+            "jobs_accounted": 1961
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000009,
+              0.41760000000000025
+            ],
+            "jobs_accounted": 1999
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000013,
+              0.6854000000000026
+            ],
+            "jobs_accounted": 1998
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.0000000000000013,
+              0.38730000000000026
+            ],
+            "jobs_accounted": 1998
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              1.000000000000002,
+              0.47459999999999986
+            ],
+            "jobs_accounted": 1939
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              0.6562499999999999,
+              0.9999999999999971
+            ],
+            "jobs_accounted": 1999
+          },
+          {
+            "valid": true,
+            "peak_normalized_load": [
+              0.9041666666666708,
+              0.2659999999999997
+            ],
+            "jobs_accounted": 1999
+          }
+        ]
+      }
+    }
+  }
+}

@@ -20,6 +20,7 @@ from . import providers
 from . import public_data
 from .simulator import (BEST_FIT_EXPRESSION, PAPER_EXPRESSION, SCENARIOS, Priority,
                         audit_schedule, make_trace, simulate)
+from .event_simulator import simulate_events
 
 ROOT=Path(__file__).resolve().parents[1]
 STORE=ROOT/'artifacts'/'datacenter'
@@ -64,6 +65,12 @@ def config_from(data):
     if not 1<=cfg['rounds']<=48 or cfg['provider'] not in {'offline','api'} or cfg['mode'] not in {'evolution','no_evolution'}:
         raise ValueError('Invalid search configuration')
     if cfg['initial_policy'] not in {'best_fit','paper'}:raise ValueError('Unknown initial policy')
+    feedback=data.get('feedback','standard')
+    if feedback!='standard':
+        if feedback!='expiry' or not (public_data.is_public(dataset) and cfg['provider']=='api'
+                                      and cfg['mode']=='evolution' and cfg['initial_policy']=='paper'):
+            raise ValueError('Expiry feedback requires API evolution from the paper policy on public traces')
+        cfg['feedback']=feedback
     if public_data.is_public(dataset):
         cfg['horizon']=None
         cfg.update({split+'_windows':n for split,n in public_data.window_counts(dataset,data).items()})
@@ -73,8 +80,12 @@ def config_from(data):
     return cfg
 
 
-def evaluate(expression,traces,cfg):
-    metrics=[simulate(trace,expression,cfg['machines'],cfg['max_wait'])['metrics'] for trace in traces]
+def evaluate(expression,traces,cfg,*,expiry_feedback=False):
+    if expiry_feedback:
+        metrics=[simulate_events(trace,expression,cfg['machines'],cfg['max_wait'],diagnostics=True)['metrics']
+                 for trace in traces]
+    else:
+        metrics=[simulate(trace,expression,cfg['machines'],cfg['max_wait'])['metrics'] for trace in traces]
     return {'score':float(np.mean([m['utility'] for m in metrics])),
             'accepted_rate':float(np.mean([m['accepted_rate'] for m in metrics])),
             'mean_wait':float(np.mean([m['mean_wait'] for m in metrics])),
@@ -109,6 +120,17 @@ def initial_program(cfg):
 
 def expression_key(expression):
     return ast.dump(Priority(expression).tree,include_attributes=False)
+
+
+def expiry_examples(candidate, baseline):
+    metrics=candidate['train']['per_trace']
+    pairs=enumerate(zip(metrics,baseline['train']['per_trace'],strict=True))
+    worst=sorted(pairs,key=lambda pair:pair[1][0]['accepted_rate']-pair[1][1]['accepted_rate'])[:3]
+    return [{'train_window':i,'tasks':current['jobs'],'admitted':current['accepted'],
+             'paper_admitted':paper['accepted'],'mean_wait_seconds':round(current['mean_wait'],3),
+             'paper_mean_wait_seconds':round(paper['mean_wait'],3),
+             'expiry_counts':current['expiry_counts'],'paper_expiry_counts':paper['expiry_counts']}
+            for i,(current,paper) in worst]
 
 
 def prompt_for(parent,archive,cfg,history=()):
@@ -149,6 +171,16 @@ def prompt_for(parent,archive,cfg,history=()):
             'error':c.get('error'),'train_score':c.get('train',{}).get('score'),
             'accepted_rate':c.get('train',{}).get('accepted_rate'),
             'duplicate_of':c.get('duplicate_of')} for c in history[-8:] if c['id']>0]
+    if cfg.get('feedback')=='expiry':
+        baseline=archive[0]
+        recent=next((c for c in reversed(history) if c['valid'] and 'duplicate_of' not in c),parent)
+        context['expiry_feedback']={
+            'interpretation':('These are train-only patterns at expiry, not causes. CPU or RAM counts mean no '
+                              'machine had enough of that resource. Split means each resource fit on some '
+                              'machine, but no single machine had both. Use this comparison to adjust placement.'),
+            'parent_worst_windows':expiry_examples(parent,baseline),
+            'latest_program':recent['expression'],
+            'latest_worst_windows':expiry_examples(recent,baseline) if recent is not parent else []}
     return [{'role':'system','content':task},{'role':'user','content':json.dumps(context,ensure_ascii=False)}]
 
 
@@ -162,9 +194,10 @@ def offline_proposal(parent,rng):
     return expression,coeff.tolist(),'Đột biến hệ số theo ngữ pháp offline; không gọi LLM.'
 
 
-def train(data, progress=None, api_proposer=None):
+def train(data, progress=None, api_proposer=None, *, publish_latest=True):
     cfg=config_from(data)
     start=initial_program(cfg)
+    expiry_feedback=cfg.get('feedback')=='expiry'
     if cfg['provider']=='api' and api_proposer is None and not providers.settings()['configured']:
         raise ValueError('Chưa có model/API key. Điền .env.local rồi khởi động lại server.')
     started=time.perf_counter(); rng=np.random.default_rng(cfg['seed'])
@@ -185,7 +218,8 @@ def train(data, progress=None, api_proposer=None):
     # select the initial program, parents, finalists or the winner.
     write_json(directory/'protocol.json',{'id':PROTOCOL,'initial_policy':start['policy'],
         'initial_expression':start['expression'],'paper_role':start['paper_role'],
-        'prompt_feedback':'Train scores and rejected proposal diagnostics for evolution only.',
+        'prompt_feedback':('Train scores, rejected proposal diagnostics and expiry counts versus the paper policy.'
+                           if expiry_feedback else 'Train scores and rejected proposal diagnostics for evolution only.'),
         'duplicates':'Exact AST duplicates reuse train evaluation and do not enter the archive again; no replacement API call.',
         'fitness':'accepted_rate - 0.001 * mean_wait/(max_wait+1)',
         'selection':'Top five train candidates plus initial; maximize validation score, then train score, then shorter expression.',
@@ -202,7 +236,7 @@ def train(data, progress=None, api_proposer=None):
     initial={'id':0,'parent':None,'expression':start['expression'],'coefficients':start['coefficients'],
              'origin':start['policy'],'rationale':('Cải tiến từ heuristic công bố; không nhận là tìm lại từ đầu.' if start['policy']=='paper'
                  else 'Xuất phát từ Best Fit; heuristic bài báo chỉ dùng làm đối chứng đánh giá.'),
-             'valid':True,'train':evaluate(start['expression'],traces['train'],cfg)}
+             'valid':True,'train':evaluate(start['expression'],traces['train'],cfg,expiry_feedback=expiry_feedback)}
     archive=[initial]; history.append(initial)
     evaluated={expression_key(initial['expression']):initial}
     write_json(directory/'candidate_000.json',initial)
@@ -242,7 +276,7 @@ def train(data, progress=None, api_proposer=None):
             else:
                 # Cheap feasibility stage before the full train workloads.
                 simulate(make_trace(991,'mixed',24,30),expression,4,min(cfg['max_wait'],30))
-                candidate['train']=evaluate(expression,traces['train'],cfg)
+                candidate['train']=evaluate(expression,traces['train'],cfg,expiry_feedback=expiry_feedback)
                 evaluated[key]=candidate
                 archive.append(candidate)
             candidate['valid']=True
@@ -295,7 +329,7 @@ def train(data, progress=None, api_proposer=None):
         'dataset_metadata':public_data.metadata(cfg['dataset']) if public_data.is_public(cfg['dataset']) else {'synthetic':True},
         'scope':'Tiến hóa hàm ưu tiên trong miền biểu thức số học hạn chế. Trace công khai được phát lại bằng mô phỏng sự kiện; workload tổng hợp được gắn nhãn riêng. Hạn chờ và số máy là thiết lập nhóm, không phải Borg hoặc mốc 0,7%.'}
     write_json(directory/'summary.json',result)
-    write_json(STORE/'latest.json',result)
+    if publish_latest:write_json(STORE/'latest.json',result)
     emit('Hoàn thành',cfg['rounds'])
     return result
 

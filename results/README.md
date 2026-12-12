@@ -78,6 +78,31 @@ Chênh lệch so với heuristic bài báo là **+0,4836 điểm phần trăm**,
 
 Chạy `python -B -X utf8 tools/refine_alibaba.py` để đọc kết quả lưu theo kế hoạch hiện hành. Kế hoạch ghi hash dữ liệu, cửa sổ và mã nguồn. [Kế hoạch](datacenter/alibaba_refinement/plan.json), [quyết định chọn](datacenter/alibaba_refinement/selection.json), [kết quả theo cửa sổ](datacenter/alibaba_refinement/result.json).
 
+### Chọn lại công thức DeepSeek theo độ ổn định trên Alibaba
+
+`tools/refine_alibaba_stable.py` chấm lại 91 công thức DeepSeek đã lưu trên 21 cửa sổ validation, với cùng cấu hình mô phỏng Alibaba. Công thức đủ điều kiện khi mức tăng tiếp nhận trung bình dương, số cửa sổ thắng ít nhất bằng số cửa sổ thua và mức giảm ở từng cửa sổ tối đa 1 điểm phần trăm. Điểm xếp hạng giới hạn phần tăng ở mỗi cửa sổ ở 1 điểm phần trăm để giảm ảnh hưởng của một cửa sổ tăng mạnh. Có 29 công thức đạt điều kiện. Mẫu 15 của lượt `20261212T094206_2f8080fd3b` đứng đầu, tăng trung bình 0,267 điểm phần trăm và thắng 9, hòa 8, thua 4 cửa sổ validation so với heuristic của bài báo.
+
+| Nhóm test đã lưu | Chọn theo utility | Chọn theo độ ổn định | Chênh lệch thời gian chờ của cách chọn mới |
+| --- | ---: | ---: | ---: |
+| Benchmark gốc, 8 cửa sổ | −0,588 điểm phần trăm, −94 task | −0,278 điểm phần trăm, −45 task | −0,055 giây |
+| Thực nghiệm bổ sung, 11 cửa sổ | +0,484 điểm phần trăm, +106 task | +0,045 điểm phần trăm, +10 task | −0,116 giây |
+
+Mỗi ô chênh lệch lấy heuristic của bài báo làm mốc. Tỷ lệ tiếp nhận và thời gian chờ là trung bình đều theo cửa sổ. Quy tắc mới giảm mức hụt tiếp nhận ở benchmark gốc, đồng thời cho mức tăng nhỏ hơn ở nhóm bổ sung. Đây là đối chiếu hồi cứu trên các nhóm test đã lưu. Chạy `python -B -X utf8 tools/refine_alibaba_stable.py` để tái lập kết quả bằng các phản hồi có sẵn. [Kế hoạch](datacenter/alibaba_stable_selection/plan.json), [quyết định chọn](datacenter/alibaba_stable_selection/selection.json), [kết quả kiểm tra lại](datacenter/alibaba_stable_selection/result.json).
+
+### Đối chứng phản hồi về task hết hạn chờ
+
+Mỗi cặp DeepSeek Flash bắt đầu từ công thức Hình 6, dùng cùng các cửa sổ train/validation Alibaba và cùng ngân sách 6 đề xuất mỗi lượt. Ba cặp dùng seed 7, 19 và 42, tổng cộng 36 đề xuất hợp lệ. Lượt phản hồi chuẩn gửi điểm train và lịch sử tạo công thức. Lượt mở rộng gửi thêm các cửa sổ train có mức tiếp nhận thấp so với Hình 6, kèm thống kê thiếu CPU, thiếu RAM hoặc hai tài nguyên còn trống ở các máy khác nhau tại thời điểm hết hạn. Validation dùng để chọn công thức. Google chỉ dùng để đánh giá công thức đã chốt từ Alibaba.
+
+| Tập đánh giá | Phản hồi chuẩn so với Hình 6 | Phản hồi hết hạn so với Hình 6 | Thời gian chờ so với Hình 6, chuẩn / hết hạn |
+| --- | ---: | ---: | ---: |
+| Alibaba benchmark cũ, 15.860 task | −3,0 task, −0,017 điểm % | −148,7 task, −0,930 điểm % | −0,063 / −0,031 giây |
+| Alibaba giữ riêng, 15.892 task | −21,7 task, −0,135 điểm % | −125,7 task, −0,786 điểm % | −0,013 / +0,075 giây |
+| Google 2011 Extended, 12.674 task | +24,3 task, +0,254 điểm % | +8,7 task, +0,093 điểm % | +2,855 / +1,185 giây |
+
+Chênh lệch trong bảng là trung bình qua ba seed trên cùng cửa sổ. Tập Alibaba giữ riêng gồm tám cửa sổ lấy từ trace gốc, bắt đầu sau tập cũ ít nhất một giờ theo thời gian trace. Job ID được kiểm tra tách biệt với ba tập Alibaba đã dùng trước đó. Phản hồi mở rộng so với phản hồi chuẩn thay đổi −6, +68 và −374 task trên tập giữ riêng tương ứng với seed 7, 19 và 42. Mức hụt ở seed 42 chi phối chênh lệch trung bình. Trên Google, cả hai cách tiếp nhận thêm task so với Hình 6 và có thời gian chờ dài hơn. Phản hồi mở rộng dùng 48.042 token, còn phản hồi chuẩn dùng 36.504 token. Nhóm giữ phản hồi chuẩn làm mặc định và đánh giá kết quả trong phạm vi ba lần tìm kiếm, với cùng dữ liệu kiểm tra ở mỗi seed.
+
+Chạy `python -B -X utf8 tools/benchmark_expiry_feedback.py --rounds 6 --seed <seed>` để tạo cặp lượt API. Chạy `python -B -X utf8 tools/alibaba_feedback_holdout.py --study <thư_mục_lượt>` để chấm lại trên tập giữ riêng. Truyền các thư mục lượt đã hoàn tất cho `tools/summarize_expiry_feedback.py` để tạo bảng tổng hợp từ nhật ký. [Tổng hợp ba seed](datacenter/expiry_feedback/summary.json), [seed 7](datacenter/expiry_feedback/20261212T170504554860/result.json), [seed 19](datacenter/expiry_feedback/20261212T171135238555/result.json), [seed 42](datacenter/expiry_feedback/20261212T171401831333/result.json), [manifest tập giữ riêng](../datasets/manifests/alibaba2018_feedback_holdout.json).
+
 ## DeepSeek ngày 12/12/2026: đã hoàn tất (Google 50.000 task cũ)
 
 Study **`fc6e98514566abca`**, protocol **`priority_search_v3`**, model **`deepseek-flash`**. Cấu hình: mục tiêu 1.200 task/lô, 12 máy, hạn chờ 300 giây, 8 đề xuất/lượt, seed 7/19/42 và hai chế độ. Mỗi lượt dùng 4.349 task train, 2.354 validation, 5.149 test chính. Cả hai chế độ được cấp heuristic bài báo làm chương trình ban đầu. Đây là cải tiến từ công thức có sẵn, khác benchmark cũ bắt đầu từ Best Fit.

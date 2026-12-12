@@ -14,6 +14,36 @@ from datacenter.simulator import Priority,SCENARIOS,make_trace,simulate,audit_sc
 
 
 class EvolutionTests(unittest.TestCase):
+    def test_expiry_feedback_counts_train_rejections_without_leaking_other_splits(self):
+        jobs=[{'id':i,'arrival':0.,'duration':10.,'cpu':.9,'ram':.1} for i in range(4)]
+        jobs.append({'id':4,'arrival':1.,'duration':10.,'cpu':.2,'ram':.1})
+        splits={name:[{'jobs':jobs,'sha256':name,'source':'alibaba2018','count':len(jobs),
+                       'horizon':2.,'machine_capacity':[1.,1.]}]
+                for name in ('train','validation','test')}
+        prompts=[]
+
+        def fake(messages):
+            prompts.append(json.loads(messages[-1]['content']))
+            return {'text':'{"expression":"-(a+b)","rationale":"fixture"}'}
+
+        cfg={'provider':'api','dataset':'alibaba2018','initial_policy':'paper','feedback':'expiry',
+             'count':60,'machines':4,'max_wait':0,'rounds':2,'train_windows':1,
+             'validation_windows':1,'test_windows':1}
+        with (tempfile.TemporaryDirectory() as tmp,patch.object(engine,'STORE',Path(tmp)),
+              patch.object(engine.public_data,'workloads',return_value=splits)):
+            result=engine.train(cfg,api_proposer=fake,publish_latest=False)
+            self.assertFalse((Path(tmp)/'latest.json').exists())
+        example=prompts[0]['expiry_feedback']['parent_worst_windows'][0]
+        self.assertEqual((example['admitted'],example['paper_admitted']),(4,4))
+        self.assertEqual(example['expiry_counts']['cpu'],1)
+        self.assertEqual(sum(example['expiry_counts'].values()),1)
+        for prompt in prompts:
+            self.assertEqual(prompt['current_train_metrics']['trace_hashes'],['train'])
+            self.assertNotIn('"validation"',json.dumps(prompt))
+            self.assertNotIn('"test"',json.dumps(prompt))
+        self.assertEqual(result['comparisons'][2]['accepted_rate'],.8)
+        self.assertNotIn('expiry_counts',result['comparisons'][2]['per_trace'][0])
+
     def test_paper_warm_start_is_explicit_and_feedback_excludes_test(self):
         prompts=[]
         def fake(messages):

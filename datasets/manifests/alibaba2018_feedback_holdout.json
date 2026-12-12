@@ -1,0 +1,27 @@
+{
+  "source": "alibaba2018",
+  "raw_sha256": "7c4b32361bd1ec2083647a8f52a6854a03bc125ca5c202652316c499fbf978c6",
+  "processed_sha256": "ace956bbf751e75660a75416ca3184e231e8807699f7146e7a04e9c488d7e832",
+  "records": 18000,
+  "jobs": 5672,
+  "min_submit_us": 608792000000,
+  "first_submit_us": 608796000000,
+  "last_submit_us": 616731000000,
+  "raw_audit": {
+    "task_rows": 14295731,
+    "jobs_excluded_dag_or_unsupported_task_name": 3370756,
+    "jobs_excluded_before_minimum_submit": 453568,
+    "jobs_excluded_unfinished_or_failed_status": 68913,
+    "jobs_excluded_multiple_instances": 222226,
+    "jobs_excluded_invalid_time_or_requests": 68,
+    "excluded_jobs": 4115531,
+    "eligible_jobs": 85483,
+    "eligible_tasks": 222474
+  },
+  "reference_split_hashes": {
+    "train": "b604da24b4a2e6cb3123311dc24aaeb40c6740abdab2aebc08f24912f2633022",
+    "validation": "8c287b55b62ed4e0e4cffb876ac52368d0a7c463a3a6e53597526ff4259a0f16",
+    "test": "f7a16cd98eb389e7d420493595caa2ee2cfb16de4da128d3db6a795fc2a47cab"
+  },
+  "rule": "Take chronological whole independent jobs after a one-hour gap from the original dataset. Exclude all original job IDs. Retain at least 18000 tasks and evaluate the first eight windows."
+}

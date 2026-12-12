@@ -53,7 +53,7 @@ def hardware_profile(path):
             'machine_count':len(initial),'profile_frequency':frequency}
 
 
-def independent_jobs(path,reference_cpu_cores,progress=None):
+def independent_jobs(path,reference_cpu_cores,progress=None,*,min_submit_us=0):
     groups={};excluded=set();counts=Counter()
     with csv_rows(path,'batch_task.csv') as rows:
         for row in rows:
@@ -73,6 +73,8 @@ def independent_jobs(path,reference_cpu_cores,progress=None):
                 else:
                     if not 0<start<end or not 0<cpu<=100*reference_cpu_cores or not 0<ram<=100:
                         reason='invalid_time_or_requests'
+                    elif start*1000000<min_submit_us:
+                        reason='before_minimum_submit'
             if reason is None and row[0] in groups.get(job,{}):reason='duplicate_task_identity'
             if reason:
                 counts['jobs_excluded_'+reason]+=1;excluded.add(job);groups.pop(job,None);continue

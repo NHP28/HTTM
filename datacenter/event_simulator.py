@@ -18,7 +18,7 @@ def validate(trace):
     if len(ids)!=trace['count']:raise ValueError('Task count mismatch')
 
 
-def simulate_events(trace,expression=None,machines=16,max_wait=300,record=False):
+def simulate_events(trace,expression=None,machines=16,max_wait=300,record=False,*,diagnostics=False):
     validate(trace)
     if not 1<=machines<=128 or not 0<=max_wait<=86400:raise ValueError('Cluster settings out of range')
     priority=Priority(expression) if expression is not None else None
@@ -34,6 +34,7 @@ def simulate_events(trace,expression=None,machines=16,max_wait=300,record=False)
     n_jobs=len(jobs);heappop=heapq.heappop;heappush=heapq.heappush
     end=trace['horizon']+max_wait+max(j['duration'] for j in jobs)
     steps=0
+    expiry_counts=dict.fromkeys(('cpu','ram','both','split_across_machines','feasible_at_expiry','past_deadline'),0)
     while cursor<n_jobs or active or pending:
         dt=tick-last
         if dt:
@@ -56,6 +57,7 @@ def simulate_events(trace,expression=None,machines=16,max_wait=300,record=False)
         else:candidates=new
         for job in candidates:
             if tick>job['arrival']+max_wait+1e-9:
+                if diagnostics:expiry_counts['past_deadline']+=1
                 rejected.append(job['id']);continue
             jcpu=job['cpu'];jram=job['ram']
             eligible=[m for m in range(machines) if free_cpu[m]+1e-10>=jcpu and free_ram[m]+1e-10>=jram]
@@ -77,6 +79,15 @@ def simulate_events(trace,expression=None,machines=16,max_wait=300,record=False)
             for job in pending:
                 if job['arrival']+max_wait<=tick+1e-9:
                     rejected.append(job['id'])
+                    if diagnostics:
+                        cpu_fit={m for m in range(machines) if free_cpu[m]+1e-10>=job['cpu']}
+                        ram_fit={m for m in range(machines) if free_ram[m]+1e-10>=job['ram']}
+                        if cpu_fit and ram_fit:
+                            reason='feasible_at_expiry' if cpu_fit & ram_fit else 'split_across_machines'
+                        elif cpu_fit:reason='ram'
+                        elif ram_fit:reason='cpu'
+                        else:reason='both'
+                        expiry_counts[reason]+=1
                     if record:events.append({'type':'expired','job':job['id']})
                 else:waiting.append(job)
             pending=waiting
@@ -110,6 +121,7 @@ def simulate_events(trace,expression=None,machines=16,max_wait=300,record=False)
         'mean_cpu':float(integral0/end),'mean_ram':float(integral1/end),
         'valid':True,'decisions':decisions,'ticks':end,'event_steps':steps,'time_unit':'seconds',
         'utility':rate-.001*mean_wait/(max_wait+1)}
+    if diagnostics:metrics['expiry_counts']=expiry_counts
     snapshots=[]
     if record:
         times=[state['tick'] for state in states]

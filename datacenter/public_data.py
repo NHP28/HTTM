@@ -53,9 +53,14 @@ def source_records(dataset='google2011'):
 
 @lru_cache(maxsize=6)
 def workloads(target_count=600,dataset='google2011',arrival_speedup=1.):
+    manifest,records=source_records(dataset)
+    return build_workloads(manifest,records,target_count,dataset,arrival_speedup)
+
+
+def build_workloads(manifest,records,target_count,dataset,arrival_speedup):
     if not 1<=target_count<=2000:raise ValueError('Invalid task target')
     if not math.isfinite(arrival_speedup) or not 1<=arrival_speedup<=10000:raise ValueError('Use arrival speedup 1-10000')
-    manifest,records=source_records(dataset);result={}
+    result={}
     for split,rows in records.items():
         groups=defaultdict(list)
         for row in rows:groups[row['job_id']].append(row)
