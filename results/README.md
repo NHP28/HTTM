@@ -30,6 +30,33 @@ Các kết quả cũ dùng `bestfit_start_v2`; bộ DeepSeek mới dùng `priori
 
 Kết quả tổng hợp trước khi dọn nằm trong `../archive/20261203_cleanup/`. Không trộn chúng với các kết quả `google2011` mới.
 
+## Lệnh chạy thực nghiệm
+
+Chạy từ thư mục gốc của repo. Hai lệnh sau tìm kiếm ứng viên offline rồi đánh giá với Best Fit trên một cửa sổ test bổ sung.
+
+```powershell
+python -B -X utf8 run_datacenter.py train --dataset google2011 --provider offline --jobs 600 --machines 12 --max-wait 300 --rounds 8 --seed 42
+python -B -X utf8 run_datacenter.py compare --dataset google2011 --jobs 600 --machines 12 --max-wait 300 --seed 90042 --baseline best_fit
+```
+
+Để chạy lại cấu hình của ba benchmark DeepSeek, thiết lập `.env.local` bằng cấu hình DeepSeek trong `.env.example` và khóa API của bạn. Mỗi benchmark chạy ba seed (`7`, `19`, `42`) ở hai chế độ, cùng xuất phát từ heuristic bài báo. Kết quả có thể thay đổi theo phản hồi API.
+
+```powershell
+python -B -X utf8 tools/check_llm_config.py
+python -B -X utf8 run_datacenter.py benchmark --dataset google2011 --provider api --initial-policy paper --jobs 1200 --machines 12 --max-wait 300 --rounds 8
+python -B -X utf8 run_datacenter.py benchmark --dataset google2011_extended --provider api --initial-policy paper --jobs 1200 --machines 12 --max-wait 300 --rounds 16
+python -B -X utf8 run_datacenter.py benchmark --dataset alibaba2018 --provider api --initial-policy paper --jobs 2000 --machines 4 --max-wait 30 --arrival-speedup 1000 --rounds 16
+```
+
+Hai ví dụ sau chạy một lượt tìm kiếm mở rộng với 32 đề xuất. Google tăng số cửa sổ lên 24 train, 8 validation và 12 test. Với Alibaba, `--arrival-speedup 1000` nén khoảng cách giữa các mốc đến và giữ nguyên yêu cầu CPU/RAM, thời lượng công việc.
+
+```powershell
+python -B -X utf8 run_datacenter.py train --dataset google2011_extended --provider api --initial-policy paper --jobs 1200 --machines 12 --max-wait 300 --rounds 32 --train-windows 24 --validation-windows 8 --test-windows 12
+python -B -X utf8 run_datacenter.py train --dataset alibaba2018 --provider api --initial-policy paper --jobs 2000 --machines 4 --max-wait 30 --arrival-speedup 1000 --rounds 32
+```
+
+Xem các tham số bằng `python -B -X utf8 run_datacenter.py --help`.
+
 ## DeepSeek trên Google 2011 mở rộng (`google2011_extended`) — đã hoàn tất
 
 Study **`eedd967f509a7627`**, protocol **`priority_search_v3`**, model **`deepseek-flash`**, `--initial-policy paper`. Cấu hình: mục tiêu 1.200 task/lô, 12 máy, hạn chờ 300 giây, 16 đề xuất/lượt, seed 7/19/42 và hai chế độ; 12 cửa sổ train (13.431 task), 6 validation (5.430 task), 8 test (12.674 task). Tổng 96 đề xuất (90/96 hợp lệ), 96 lần gọi HTTP, 193.325 token, ~659 giây, 276/276 mục audit hợp lệ.
